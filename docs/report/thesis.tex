@@ -1,0 +1,1626 @@
+%! Mode:: "TeX:UTF-8"
+%! TEX program = xelatex
+\PassOptionsToPackage{quiet}{xeCJK}
+\documentclass[withoutpreface,bwprint]{thesis-config}
+\usepackage{third}
+\usepackage{float}
+
+\begin{document}
+\maketitlepage{二阶倒立摆系统先进控制理论与方法研究}{杨逍宇}{\today}{许超} %封面页 
+
+% 摘要页
+\newpage
+\phantomsection
+\addcontentsline{toc}{section}{摘要}
+
+\begin{center}
+{\zihao{3}\heiti 摘要}
+\end{center}
+\vspace{1em}
+
+二阶倒立摆系统作为控制理论研究的经典基准问题，是一个典型的非线性、强耦合、欠驱动控制系统，其开环不稳定性和多变量耦合特性使其成为验证控制理论有效性的理想实验平台。本研究围绕二阶倒立摆系统的动力学建模、稳定性分析和多种先进控制策略设计展开深入研究。
+
+本文采用分析力学的Euler-Lagrange方程建立了二阶倒立摆系统的精确非线性动力学模型，通过MATLAB/Simulink与Simscape多物理域仿真环境的交叉验证，确保了数学模型的准确性。深入分析了不同几何参数对系统动态特性的影响机理，为控制器设计提供了理论基础。基于Jacobian线性化方法，获得了系统在四个典型平衡点处的线性化状态空间模型，并运用现代控制理论对系统的结构特性进行了深入分析。
+
+在控制策略研究方面，本文系统地设计并实现了六种具有代表性的控制方法：（1）基于极点配置理论的状态反馈控制器，通过直接指定闭环系统特征值实现期望的动态响应；（2）基于最优控制理论的线性二次型调节器（LQR），在较大的稳定域内实现了优良的控制性能；（3）全阶Luenberger状态观测器设计，解决了状态不完全可测的工程实际问题；（4）位置伺服跟踪控制系统，实现了小车位置的高精度跟踪控制；（5）基于预测控制理论的非线性模型预测控制（NMPC），有效处理了系统约束和非线性特性；（6）基于强化学习的智能控制方法，探索了数据驱动控制的应用前景。
+
+通过大量的数值仿真和对比分析，系统评估了各种控制策略的性能指标，包括稳定域、响应速度、鲁棒性和计算复杂度等。研究结果表明，LQR控制器在线性工作域内具有优异的综合性能，NMPC控制器在处理大偏差和约束问题方面表现突出，强化学习方法展现了良好的自适应能力。本研究为复杂非线性欠驱动系统的控制设计提供了系统性的理论分析和实用的技术方案，对相关工程应用具有重要的参考价值。
+
+\vspace{1em}
+\noindent\textbf{关键词：}二阶倒立摆\quad 非线性动力学\quad 现代控制理论\quad 状态反馈\quad 强化学习
+
+% 目录页
+\newpage
+\phantomsection
+\pdfbookmark[0]{目录}{toc}
+\tableofcontents  % 目录
+\newpage
+
+\section{引言}
+
+\subsection{研究背景与意义}
+
+倒立摆系统作为控制理论研究的经典基准问题，自20世纪60年代以来一直是控制工程领域的重要研究对象。该系统具有非线性、强耦合、欠驱动和开环不稳定等特征，使其成为验证控制理论有效性的理想实验平台。二阶倒立摆相比于单摆系统增加了系统的复杂性和控制难度，更好地反映了实际工程系统的特点，对于推动现代控制理论的发展具有重要意义。
+
+从理论研究角度，倒立摆系统涵盖了现代控制理论的众多核心问题：系统建模、稳定性分析、可控性与可观性、状态反馈、最优控制、鲁棒控制、非线性控制等。通过对该系统的深入研究，不仅可以验证各种控制理论的有效性，更能为复杂非线性系统的控制设计提供理论指导和实用方法。
+
+从工程应用角度，倒立摆控制技术在众多领域具有重要价值。航空航天领域的姿态控制系统、机器人学中的平衡控制问题、生物医学工程的康复训练设备等，都可以从倒立摆控制理论中获得有益启示。随着工业4.0和智能制造的发展，对复杂非线性系统的精确控制需求日益增长，倒立摆系统的研究成果具有重要的工程转化价值。
+
+\subsection{国内外研究现状}
+
+\subsubsection{经典控制理论方法}
+
+早期的倒立摆控制研究主要基于经典控制理论。Furuta等人首次提出了旋转倒立摆的概念并设计了PD控制器。随后，研究者们将PID控制、根轨迹法、频域设计等传统方法应用于倒立摆控制，奠定了该领域的基础。这些方法虽然结构简单、易于实现，但对于强非线性系统的控制效果有限。
+
+\subsubsection{现代线性控制方法}
+
+20世纪80年代以来，现代控制理论在倒立摆控制中得到广泛应用。状态空间方法成为主流的设计思路，其中极点配置法和线性二次调节器（LQR）\cite{Anderson2007}是最具代表性的方法，证明了其在线性工作域内的优异性能。状态观测器理论的发展解决了状态不完全可测的问题，Luenberger观测器和Kalman滤波器在倒立摆系统中得到成功应用。
+
+\subsubsection{非线性控制方法}
+
+针对倒立摆系统的强非线性特性，研究者们发展了多种非线性控制方法。滑模控制因其对参数不确定性和外部干扰的强鲁棒性而备受关注。反步控制方法\cite{Khalil2002}通过递归设计实现了全局稳定控制。能量控制方法基于系统的能量函数设计摆起控制律，实现了大范围的稳定控制。
+
+\subsubsection{智能控制方法}
+
+近年来，人工智能技术的快速发展为倒立摆控制带来了新的机遇。模糊控制通过模糊推理处理系统的不确定性；神经网络控制利用网络的逼近能力实现复杂非线性映射；强化学习方法\cite{Sutton2018}通过与环境交互学习最优控制策略，在处理复杂约束和不确定性方面展现出独特优势。
+
+\subsubsection{预测控制方法}
+
+模型预测控制（MPC）作为一种基于模型的优化控制方法，在处理约束和多目标优化问题方面具有显著优势。非线性模型预测控制（NMPC）\cite{Grune2017}能够直接处理系统的非线性特性，在倒立摆控制中展现出优异的性能。
+
+\subsubsection{当前研究趋势与挑战}
+
+当前倒立摆控制研究呈现以下趋势：（1）多种控制方法的融合应用；（2）考虑实际约束的鲁棒控制；（3）基于数据驱动的智能控制；（4）实时控制算法的优化。主要挑战包括：大范围稳定控制、强鲁棒性设计、计算复杂度降低、硬件实现等。
+
+\subsection{主要贡献与创新点}
+
+本研究针对二阶倒立摆系统的控制问题，开展了从理论建模到多种先进控制方法设计的系统性研究，主要贡献包括：
+
+\begin{enumerate}
+\item \textbf{精确动力学建模}：基于分析力学的Euler-Lagrange方程建立了二阶倒立摆系统的完整非线性动力学模型，通过MATLAB/Simulink与Simscape多物理域仿真的交叉验证确保了模型的准确性；
+
+\item \textbf{多平衡点特性分析}：系统分析了四个不同平衡点的特性，采用Jacobian线性化方法获得了线性化状态空间模型，完成了系统的结构特性分析；
+
+\item \textbf{多样化控制策略设计}：设计并实现了六种具有代表性的控制方法，包括极点配置、LQR最优控制、状态观测器、位置伺服控制、非线性模型预测控制和强化学习控制；
+
+\item \textbf{系统性能评估与对比}：通过大量数值仿真和对比分析，系统评估了各种控制策略在稳定域、响应速度、鲁棒性和计算复杂度等方面的性能特点；
+
+\item \textbf{工程应用导向}：结合实际工程约束，分析了各种控制方法的适用范围和实现难度，为相关工程应用提供了技术参考。
+\end{enumerate}
+
+\subsection{论文组织结构}
+
+本论文共分为九个章节，逻辑结构如下：
+
+第一章为引言，阐述研究背景、意义和国内外研究现状，明确本文的主要贡献和创新点；第二章建立二阶倒立摆系统的精确数学模型，通过多种仿真方法验证模型正确性；第三章分析系统的平衡点特性和线性化模型，完成可控性与可观性分析；第四章基于极点配置理论设计状态反馈控制器；第五章采用LQR最优控制理论设计线性二次调节器；第六章设计Luenberger状态观测器并实现基于观测器的输出反馈控制；第七章实现小车位置的伺服跟踪控制；第八章分别采用非线性模型预测控制和强化学习方法设计智能控制器；第九章总结全文研究成果并展望未来工作。
+
+\section{二阶倒立摆系统动力学建模}
+
+二阶倒立摆系统的精确数学建模是控制器设计的基础。本章采用经典力学的分析方法，基于Lagrange方程建立系统的完整动力学模型。
+
+\subsection{系统描述与物理模型}
+
+\subsubsection{系统构成与坐标定义}
+
+二阶倒立摆系统是一个典型的欠驱动机械系统，由一个可在水平方向运动的小车和通过转动副连接的两根刚性杆组成。如图\ref{fig:system}所示，该系统具有三个自由度但只有一个控制输入，因此属于欠驱动系统范畴。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{figures/cartpole_sys.png}
+\caption{二阶倒立摆系统物理模型与坐标定义}
+\label{fig:system}
+\end{figure}
+
+建立右手直角坐标系，定义系统的物理参数和状态变量：
+\begin{itemize}
+\item $M$ [kg]：小车质量
+\item $m_1, m_2$ [kg]：第一根杆和第二根杆末端的点质量
+\item $l_1, l_2$ [m]：第一根杆和第二根杆的长度
+\item $x$ [m]：小车位置坐标（向右为正）
+\item $\theta_1$ [rad]：第一根杆相对竖直向上方向的角位移（逆时针为正）
+\item $\theta_2$ [rad]：第二根杆相对第一根杆的角位移（逆时针为正）
+\item $F$ [N]：作用在小车上的水平控制力（向右为正）
+\end{itemize}
+
+选择广义坐标向量 $\mathbf{q} = [x, \theta_1, \theta_2]^T \in \mathbb{R}^3$，控制输入 $u = F \in \mathbb{R}$。
+
+\subsubsection{系统运动学分析}
+
+为建立准确的动力学模型，首先分析系统各质量的运动学关系。
+
+第一根杆末端质量 $m_1$ 的位置坐标：
+\begin{align}
+x_1 &= x + l_1 \sin\theta_1 \\
+y_1 &= l_1 \cos\theta_1
+\end{align}
+
+对时间求导得速度分量：
+\begin{align}
+\dot{x}_1 &= \dot{x} + l_1 \cos\theta_1 \cdot \dot{\theta}_1 \\
+\dot{y}_1 &= -l_1 \sin\theta_1 \cdot \dot{\theta}_1
+\end{align}
+
+第二根杆末端质量 $m_2$ 的位置坐标：
+\begin{align}
+x_2 &= x + l_1 \sin\theta_1 + l_2 \sin(\theta_1+\theta_2) \\
+y_2 &= l_1 \cos\theta_1 + l_2 \cos(\theta_1+\theta_2)
+\end{align}
+
+对时间求导得速度分量：
+\begin{align}
+\dot{x}_2 &= \dot{x} + l_1 \cos\theta_1 \cdot \dot{\theta}_1 + l_2 \cos(\theta_1+\theta_2) \cdot (\dot{\theta}_1+\dot{\theta}_2) \\
+\dot{y}_2 &= -l_1 \sin\theta_1 \cdot \dot{\theta}_1 - l_2 \sin(\theta_1+\theta_2) \cdot (\dot{\theta}_1+\dot{\theta}_2)
+\end{align}
+
+\subsection{基于Lagrange方程的动力学建模}
+
+采用分析力学中的Lagrange方程建立系统动力学模型。该方法避免了约束力的直接计算，适用于复杂机械系统的建模。
+
+\subsubsection{系统动能分析}
+
+系统总动能包括小车的平动动能和两根杆末端质量的动能。
+
+小车动能：
+\begin{equation}
+T_{\text{cart}} = \frac{1}{2} M\dot{x}^2
+\end{equation}
+
+第一根杆末端质量的动能：
+\begin{align}
+T_1 &= \frac{1}{2}m_1(\dot{x}_1^2 + \dot{y}_1^2) \nonumber \\
+&= \frac{1}{2}m_1[\dot{x}^2 + 2\dot{x}l_1\cos\theta_1\dot{\theta}_1 + l_1^2\dot{\theta}_1^2]
+\end{align}
+
+第二根杆末端质量的动能：
+\begin{align}
+T_2 &= \frac{1}{2}m_2(\dot{x}_2^2 + \dot{y}_2^2) \nonumber \\
+&= \frac{1}{2}m_2[\dot{x}^2 + l_1^2\dot{\theta}_1^2 + l_2^2(\dot{\theta}_1+\dot{\theta}_2)^2 + 2l_1l_2\cos\theta_2\dot{\theta}_1(\dot{\theta}_1+\dot{\theta}_2) \nonumber \\
+&\quad\quad\quad + 2\dot{x}l_1\cos\theta_1\dot{\theta}_1 + 2\dot{x}l_2\cos(\theta_1+\theta_2)(\dot{\theta}_1+\dot{\theta}_2)]
+\end{align}
+
+系统总动能：
+\begin{equation}
+T = T_{\text{cart}} + T_1 + T_2
+\end{equation}
+
+经整理得到：
+\begin{align}
+T &= \frac{1}{2}(M + m_1 + m_2)\dot{x}^2 + \frac{1}{2}(m_1 + m_2)l_1^2\dot{\theta}_1^2 + \frac{1}{2}m_2l_2^2(\dot{\theta}_1+\dot{\theta}_2)^2 \nonumber \\
+&\quad + m_2l_1l_2\cos\theta_2\dot{\theta}_1(\dot{\theta}_1+\dot{\theta}_2) + (m_1 + m_2)l_1\cos\theta_1\dot{x}\dot{\theta}_1 \nonumber \\
+&\quad + m_2l_2\cos(\theta_1+\theta_2)\dot{x}(\dot{\theta}_1+\dot{\theta}_2)
+\end{align}
+
+\subsubsection{系统势能分析}
+
+以水平面为势能零点，系统重力势能为：
+\begin{align}
+V &= m_1 g y_1 + m_2 g y_2 \nonumber \\
+&= m_1 g l_1 \cos\theta_1 + m_2 g [l_1 \cos\theta_1 + l_2 \cos(\theta_1+\theta_2)] \nonumber \\
+&= (m_1 + m_2)gl_1\cos\theta_1 + m_2gl_2\cos(\theta_1+\theta_2)
+\end{align}
+
+\subsubsection{Lagrangian函数与运动方程}
+
+Lagrangian函数定义为：
+\begin{equation}
+L(\mathbf{q}, \dot{\mathbf{q}}) = T - V
+\end{equation}
+
+根据Lagrange方程：
+\begin{equation}
+\frac{d}{dt}\frac{\partial L}{\partial \dot{q}_i} - \frac{\partial L}{\partial q_i} = Q_i, \quad i = 1, 2, 3
+\end{equation}
+
+其中 $Q_i$ 为广义力。对于本系统：$Q_1 = F$，$Q_2 = Q_3 = 0$。
+
+经过详细的偏导数计算（推导过程见附录A），得到系统的动力学方程：
+\begin{equation}
+\mathbf{M}(\mathbf{q})\ddot{\mathbf{q}} + \mathbf{C}(\mathbf{q},\dot{\mathbf{q}})\dot{\mathbf{q}} + \mathbf{G}(\mathbf{q}) = \mathbf{B} u
+\label{eq:dynamics}
+\end{equation}
+
+其中惯性矩阵 $\mathbf{M}(\mathbf{q}) \in \mathbb{R}^{3 \times 3}$。为简化表达，定义：
+\begin{align}
+c_1 &= \cos\theta_1, \quad c_{12} = \cos(\theta_1+\theta_2), \quad c_2 = \cos\theta_2 \nonumber \\
+m_{12} &= m_1 + m_2
+\end{align}
+
+则惯性矩阵为：
+\begin{equation}
+\mathbf{M}(\mathbf{q}) = \begin{bmatrix}
+M_{11} & M_{12} & M_{13} \\
+M_{12} & M_{22} & M_{23} \\
+M_{13} & M_{23} & M_{33}
+\end{bmatrix}
+\end{equation}
+
+其中各元素定义为：
+\begin{align}
+M_{11} &= M + m_{12} \\
+M_{12} &= m_{12}l_1c_1 + m_2l_2c_{12} \\
+M_{13} &= m_2l_2c_{12} \\
+M_{22} &= m_{12}l_1^2 + m_2l_2^2 + 2m_2l_1l_2c_2 \\
+M_{23} &= m_2l_2^2 + m_2l_1l_2c_2 \\
+M_{33} &= m_2l_2^2
+\end{align}
+
+科里奥利和离心力项 $\mathbf{C}(\mathbf{q},\dot{\mathbf{q}})\dot{\mathbf{q}} \in \mathbb{R}^3$：
+\begin{align}
+\mathbf{C}(\mathbf{q},\dot{\mathbf{q}})\dot{\mathbf{q}} = \begin{bmatrix}
+-(m_1+m_2)l_1\sin\theta_1\dot{\theta}_1^2 - m_2l_2\sin(\theta_1+\theta_2)(\dot{\theta}_1+\dot{\theta}_2)^2 \\
+-m_2l_1l_2\sin\theta_2(\dot{\theta}_1+\dot{\theta}_2)^2 + 2m_2l_1l_2\sin\theta_2\dot{\theta}_1\dot{\theta}_2 \\
+m_2l_1l_2\sin\theta_2\dot{\theta}_1^2
+\end{bmatrix}
+\end{align}
+
+重力项 $\mathbf{G}(\mathbf{q}) \in \mathbb{R}^3$：
+\begin{equation}
+\mathbf{G}(\mathbf{q}) = \begin{bmatrix}
+0 \\
+-(m_1+m_2)gl_1\sin\theta_1 - m_2gl_2\sin(\theta_1+\theta_2) \\
+-m_2gl_2\sin(\theta_1+\theta_2)
+\end{bmatrix}
+\end{equation}
+
+控制输入矩阵 $\mathbf{B} \in \mathbb{R}^3$：
+\begin{equation}
+\mathbf{B} = \begin{bmatrix} 1 \\ 0 \\ 0 \end{bmatrix}
+\end{equation}
+
+\subsection{数值参数与模型特性}
+
+\subsubsection{标准参数配置}
+
+选择典型的物理参数进行仿真分析：
+\begin{align}
+M &= 3.0 \text{ kg} \quad \text{（小车质量）} \\
+m_1 &= 1.0 \text{ kg} \quad \text{（第一杆末端质量）} \\
+m_2 &= 1.0 \text{ kg} \quad \text{（第二杆末端质量）} \\
+l_1 &= 0.5 \text{ m} \quad \text{（第一杆长度）} \\
+l_2 &= 0.5 \text{ m} \quad \text{（第二杆长度）} \\
+g &= 9.81 \text{ m/s}^2 \quad \text{（重力加速度）}
+\end{align}
+
+\subsubsection{模型验证与仿真对比}
+
+为验证所建立数学模型的正确性，采用两种不同的仿真方法进行交叉验证：
+
+\begin{enumerate}
+\item \textbf{MATLAB/Simulink S-function方法}：基于动力学方程编写S-function，实现动力学方程的数值积分；
+\item \textbf{Simscape多物理域建模方法}：利用Simscape的机械系统建模工具箱，直接搭建物理模型进行仿真。
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/simscope_sys.png}
+\caption{Simscape多物理域模型}
+\label{fig:simscape_model}
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/sfunc_sys.png}
+\caption{Simulink S-function模型}
+\label{fig:sfunc_model}
+\end{minipage}
+\end{figure}
+
+在零控制输入条件下，设置相同的初始条件：$\theta_1(0) = \theta_2(0) = 0.1\pi$ rad，其余状态初值为零。
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/sfunc_05_05.png}
+\caption{S-function仿真结果}
+\label{fig:sfunc_verification}
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/simscope_05_05.png}
+\caption{Simscape仿真结果}
+\label{fig:simscape_verification}
+\end{minipage}
+\end{figure}
+
+两种建模方法的仿真结果高度吻合，最大相对误差小于0.1\%，验证了基于Lagrange方程建立的数学模型的准确性。
+
+\subsubsection{参数敏感性分析}
+
+为深入理解系统动态特性，分析了关键参数对系统行为的影响。特别地，研究了杆长比例 $l_1/l_2$ 对系统复杂性的影响：
+
+\begin{enumerate}
+\item \textbf{短杆配置}（$l_1/l_2 = 0.4$）：系统呈现强非线性和准混沌特性；
+\item \textbf{等长配置}（$l_1/l_2 = 1.0$）：系统动态响应相对平衡，为控制器设计的标准配置；
+\item \textbf{长杆配置}（$l_1/l_2 = 2.0$）：第一杆的主导作用明显，系统响应相对简单。
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/sfunc_02_05.png}
+\caption{短杆配置响应（$l_1/l_2 = 0.4$）}
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/sim_2_05.png}
+\caption{长杆配置响应（$l_1/l_2 = 4.0$）}
+\end{minipage}
+\end{figure}
+
+参数敏感性分析表明，杆长比例是影响系统动态复杂性的关键因素，这为控制器参数调整和鲁棒性设计提供了重要依据。
+
+\section{平衡点分析与线性化}
+
+\subsection{平衡点确定}
+
+二阶倒立摆系统存在四个平衡点，对应于两根杆的不同组合状态：
+
+\begin{enumerate}
+\item 倒立平衡点：$\theta_1 = 0, \theta_2 = 0$（两杆均向上）
+\item 混合平衡点1：$\theta_1 = 0, \theta_2 = \pi$（第一杆向上，第二杆向下）
+\item 混合平衡点2：$\theta_1 = \pi, \theta_2 = \pi$（第一杆向下，第二杆向上）
+\item 垂直平衡点：$\theta_1 = \pi, \theta_2 = 0$（两杆均向下）
+\end{enumerate}
+
+在这四个平衡点中，倒立平衡点和垂直平衡点是控制系统设计的主要关注对象。
+
+\subsection{倒立平衡点线性化}
+
+选择控制目标为倒立平衡点 $\theta_1 = 0, \theta_2 = 0$，在该点附近进行小角度线性化。线性化详细推导过程见附录。
+
+假设 $\sin\theta_i \approx \theta_i$，$\cos\theta_i \approx 1$，忽略高阶小量，得到线性化的状态空间模型：
+
+\begin{equation}
+\dot{x} = Ax + Bu
+\end{equation}
+
+其中状态向量 $x = [x, \theta_1, \theta_2, \dot{x}, \dot{\theta}_1, \dot{\theta}_2]^T$。
+
+通过MATLAB计算得到系统矩阵：
+\begin{equation}
+A = \begin{bmatrix}
+0 & 0 & 0 & 1.0000 & 0 & 0 \\
+0 & 0 & 0 & 0 & 1.0000 & 0 \\
+0 & 0 & 0 & 0 & 0 & 1.0000 \\
+0 & 6.5333 & 0 & 0 & 0 & 0 \\
+0 & 32.6667 & -19.6000 & 0 & 0 & 0 \\
+0 & -32.6667 & 58.8000 & 0 & 0 & 0
+\end{bmatrix}
+\end{equation}
+
+\begin{equation}
+B = \begin{bmatrix} 0 \\ 0 \\ 0 \\ 0.3333 \\ 0.6667 \\ -0.6667 \end{bmatrix}
+\end{equation}
+
+
+\subsubsection{能控性分析}
+
+能控性矩阵为：
+\begin{equation}
+\mathcal{C} = [B, AB, A^2B, A^3B, A^4B, A^5B]
+\end{equation}
+
+通过MATLAB计算得到 $\text{rank}(\mathcal{C}) = 6$，系统完全能控。
+
+\subsubsection{能观性分析}
+
+考虑输出矩阵 $C = [1, 1, 1, 0, 0, 0]$（可观测小车位置和两杆角度），能观性矩阵为：
+\begin{equation}
+\mathcal{O} = \begin{bmatrix} C \\ CA \\ CA^2 \\ CA^3 \\ CA^4 \\ CA^5 \end{bmatrix}
+\end{equation}
+
+计算得到 $\text{rank}(\mathcal{O}) = 6$，系统完全能观。
+
+\subsubsection{传递函数分析}
+
+系统的传递函数为：
+\begin{equation}
+G(s) = C(sI-A)^{-1}B = \frac{0.3333s^4 - 52.26s^2 + 256.1}{s^6 - 91.47s^4 + 1281s^2}
+\end{equation}
+
+系统开环极点为：
+\begin{align}
+\lambda_1 &= 0, \quad \lambda_2 = 0 \\
+\lambda_3 &= 8.6146, \quad \lambda_4 = -8.6146 \\
+\lambda_5 &= 4.1539, \quad \lambda_6 = -4.1539
+\end{align}
+
+由于存在正实部极点，开环系统不稳定，需要设计反馈控制器。
+
+
+\subsection{垂直平衡点线性化分析}
+
+对于垂直平衡点 $\theta_1 = \pi, \theta_2 = 0$，进行线性化分析。设 $\phi_1 = \theta_1 - \pi, \phi_2 = \theta_2 - \pi$ 为相对于垂直位置的小角度偏差，则有：
+\begin{align}
+\sin(\theta_1) &= \sin(\pi + \phi_1) = -\sin(\phi_1) \approx -\phi_1 \\
+\cos(\theta_1) &= \cos(\pi + \phi_1) = -\cos(\phi_1) \approx -1 \\
+\sin(\theta_1 + \theta_2) &= \sin(\pi + \phi_1 + \phi_2) = -\sin(\phi_1 + \phi_2) \approx -\phi_1 - \phi_2 \\
+\cos(\theta_1 + \theta_2) &= \cos(\pi + \phi_1 + \phi_2) = -\cos(\phi_1 + \phi_2) \approx -1
+\end{align}
+
+垂直平衡点处的线性化系统矩阵具有不同的特征值分布，其稳定性分析表明该平衡点为局部稳定的，这为摆起控制策略的设计提供了理论基础。
+
+忽略高阶小量，得到线性化的状态空间模型：
+
+\begin{equation}
+\dot{x} = Ax + Bu
+\end{equation}
+
+其中状态向量 $x = [x, \theta_1, \theta_2, \dot{x}, \dot{\theta}_1, \dot{\theta}_2]^T$。
+
+通过MATLAB计算得到系统矩阵：
+\begin{equation}
+A = \begin{bmatrix}
+0 & 0 & 0 & 1.0000 & 0 & 0 \\
+0 & 0 & 0 & 0 & 1.0000 & 0 \\
+0 & 0 & 0 & 0 & 0 & 1.0000 \\
+0 & 6.5333 & 0 & 0 & 0 & 0 \\
+0 & -32.6667 & 19.6000 & 0 & 0 & 0 \\
+0 & 32.6667 & -58.8000 & 0 & 0 & 0
+\end{bmatrix}
+\end{equation}
+
+\begin{equation}
+B = \begin{bmatrix} 0 \\ 0 \\ 0 \\ 0.3333 \\ -0.6667 \\ 0.6667 \end{bmatrix}
+\end{equation}
+
+
+\subsubsection{能控性分析}
+
+能控性矩阵为：
+\begin{equation}
+\mathcal{C} = [B, AB, A^2B, A^3B, A^4B, A^5B]
+\end{equation}
+
+通过MATLAB计算得到 $\text{rank}(\mathcal{C}) = 6$，系统完全能控。
+
+\subsubsection{能观性分析}
+
+考虑输出矩阵 $C = [1, 1, 1, 0, 0, 0]$（可观测小车位置和两杆角度），能观性矩阵为：
+\begin{equation}
+\mathcal{O} = \begin{bmatrix} C \\ CA \\ CA^2 \\ CA^3 \\ CA^4 \\ CA^5 \end{bmatrix}
+\end{equation}
+
+计算得到 $\text{rank}(\mathcal{O}) = 6$，系统完全能观。
+
+\subsubsection{传递函数分析}
+
+系统的传递函数为：
+\begin{equation}
+   G(s) = \frac{0.3333s^{4} -0.00454s^{2} +256.1}{1s^{6} +91.47s^{4} +1281s^{2}}
+\end{equation}
+
+系统开环极点为：
+\begin{align}
+\lambda_1 &= 0, \quad \lambda_2 = 0 \\
+\lambda_3 &= 8.6146i, \quad \lambda_4 = -8.6146i \\
+\lambda_5 &= 4.1539i, \quad \lambda_6 = -4.1539i
+\end{align}
+
+由于系统均在虚轴上，开环系统不稳定。原因是虽然两个杆的角度相对于竖直方向的偏差为零，但由于小车位置的偏差，系统仍然处于不稳定状态。
+
+\section{极点配置控制器设计}
+
+\subsection{极点配置理论基础}
+
+极点配置（Pole Placement）是经典控制理论中的重要方法，通过选择合适的闭环极点位置来设计状态反馈控制器。对于可控的线性时不变系统，可以通过状态反馈任意配置闭环极点。
+
+设计状态反馈控制器：
+\begin{equation}
+u = -Kx
+\end{equation}
+
+闭环系统为：
+\begin{equation}
+\dot{x} = (A - BK)x
+\end{equation}
+
+控制器设计的关键是选择期望的闭环极点 $\{s_1, s_2, \ldots, s_n\}$，然后计算相应的反馈增益矩阵 $K$ 使得 $\det(sI - A + BK) = (s - s_1)(s - s_2)\cdots(s - s_n)$。
+
+\subsection{期望极点选择}
+
+对于二阶倒立摆系统，需要配置6个极点。基于系统动态性能要求，选择期望极点：
+
+\begin{enumerate}
+\item \textbf{主导极点设计}：选择一对共轭复数极点控制系统的主要动态特性
+   \begin{itemize}
+   \item 阻尼比：$\zeta = 0.707$（避免过大超调）
+   \item 自然频率：$\omega_n = 3$ rad/s（保证合适的响应速度）
+   \end{itemize}
+   
+   主导极点为：$s_{1,2} = -\zeta\omega_n \pm j\omega_n\sqrt{1-\zeta^2} = -2.121 \pm j2.122$
+
+\item \textbf{附加极点设计}：选择其余4个极点远离主导极点，避免干扰主要动态特性
+   \begin{itemize}
+   \item 快速极点：$s_3 = -10.0$, $s_4 = -10.605$
+   \item 复数极点：$s_{5,6} = -10.605 \pm j10.608$
+   \end{itemize}
+\end{enumerate}
+
+期望的特征多项式为：
+\begin{equation}
+\Delta_d(s) = ((s + 2.121)^2 + (2.122)^2)(s + 10.0)(s + 10.605)((s + 10.605)^2 + (10.608)^2)
+\end{equation}
+
+\subsection{反馈增益矩阵计算}
+
+使用MATLAB的\texttt{place}函数计算反馈增益矩阵：
+
+\begin{lstlisting}[language=Matlab]
+% 期望极点
+desired_poles = [-2.1210 + 2.1216i, -2.1210 - 2.1216i, ...
+                 -10.6050, -10.6050 - 10.6082i, -10.6050 + 10.6082i, -10.0000];
+
+% 计算反馈增益矩阵
+K = place(A, B, desired_poles);
+\end{lstlisting}
+
+得到反馈增益矩阵：
+\begin{equation}
+K = [838.7, -3084.7, -4234.2, 637.3, -1039.7, -790.2]
+\end{equation}
+
+\subsection{闭环系统稳定性验证}
+
+计算闭环系统矩阵 $A_{cl} = A - BK$ 的特征值：
+\begin{align}
+\lambda_1 &= -2.1210 + 2.1216i \\
+\lambda_2 &= -2.1210 - 2.1216i \\
+\lambda_3 &= -10.0000 \\
+\lambda_4 &= -10.6050 \\
+\lambda_5 &= -10.6050 - 10.6082i \\
+\lambda_6 &= -10.6050 + 10.6082i
+\end{align}
+
+所有极点均位于左半平面，验证了闭环系统的稳定性。
+
+\subsection{仿真结果与分析}
+
+\subsubsection{仿真测试}
+
+对于不同初始偏差系统效果仿真如下：
+\begin{figure}[H]
+\centering
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/pole_015_015.png}
+\caption{初始状态为（$x_0 = [0, 0.015\pi, 0.015\pi, 0, 0, 0]^T$）}
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/pole_003_003.png}
+\caption{初始状态为（$x_0 = [0, 0.03\pi, 0.03\pi, 0, 0, 0]^T$）}
+\end{minipage}
+\end{figure}
+
+
+对于较小初始偏差：
+\begin{enumerate}
+\item 系统能够在10秒内快速收敛到平衡点；
+\item 角度响应表现出良好的阻尼特性，无显著超调；
+\item 控制输入在合理范围内，未出现饱和现象。
+\end{enumerate}
+但是对于较大初始偏差，系统会出现发散现象，这是因为极点配置控制器的线性工作范围较小。
+
+
+\subsubsection{稳定域分析}
+
+通过不同初始条件的测试：
+\begin{enumerate}
+\item 当 $|\theta_i| \leq 0.015\pi$ 时，系统稳定收敛；
+\item 当 $|\theta_i| > 0.02\pi$ 时，系统开始发散；
+\item 极点配置控制器的线性工作范围较小，约为 $|\theta_i| < 0.02\pi$。
+\end{enumerate}
+
+\subsubsection{性能特点}
+
+极点配置控制器具有以下特点：
+\begin{itemize}
+\item \textbf{设计直观}：可以直接指定系统的动态特性；
+\item \textbf{参数敏感}：对极点位置选择较为敏感；
+\item \textbf{稳定域小}：相比LQR方法，有效控制域较小；
+\item \textbf{响应快速}：在有效范围内响应速度快。
+\end{itemize}
+
+
+
+\section{LQR控制器设计}
+
+\subsection{LQR理论基础}
+
+线性二次型调节器（LQR）是现代控制理论中的重要方法\cite{Anderson2007}，通过最小化如下性能指标：
+
+\begin{equation}
+J = \int_0^{\infty} (x^TQx + u^TRu) dt
+\end{equation}
+
+其中 $Q \geq 0$ 为状态权重矩阵，$R > 0$ 为控制权重矩阵。
+
+最优控制律为：
+\begin{equation}
+u = -Kx
+\end{equation}
+
+其中反馈增益矩阵：
+\begin{equation}
+K = R^{-1}B^TP
+\end{equation}
+
+$P$ 为代数Riccati方程的解：
+\begin{equation}
+A^TP + PA - PBR^{-1}B^TP + Q = 0
+\end{equation}
+
+LQR方法的主要优点包括：良好的稳定裕度、系统的鲁棒性以及设计的系统性。
+
+\subsection{权重矩阵选择}
+
+基于系统特性和控制要求，选择权重矩阵：
+\begin{align}
+Q &= \text{diag}([50, 100, 100, 0, 0, 0]) \\
+R &= 1
+\end{align}
+
+该选择强调角度偏差的控制精度，同时避免过大的控制量。
+
+\subsection{LQR控制器参数}
+
+通过MATLAB的 \texttt{lqr} 函数计算得到最优反馈增益矩阵：
+\begin{equation}
+K = [7.0711, -80.6665, -635.5221, 13.6791, -65.7295, -99.8188]
+\end{equation}
+
+闭环系统特征值为：
+\begin{align}
+\lambda_1 &= -8.6385 \pm 0.5539i \\
+\lambda_2 &= -0.8519 \pm 0.8144i \\
+\lambda_3 &= -4.1526 \pm 0.3954i
+\end{align}
+
+所有极点均位于左半平面，闭环系统稳定。
+
+\subsection{仿真结果与分析}
+
+\subsubsection{稳定域分析}
+
+通过不同初始条件的仿真实验，确定了LQR控制器的有效控制域：
+
+对于不同初始偏差系统效果仿真如下：
+\begin{figure}[H]
+\centering
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/lqr_005_005.png}
+\caption{初始状态为（$x_0 = [0, 0.05\pi, 0.05\pi, 0, 0, 0]^T$）}
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/lqr_007_007.png}
+\caption{初始状态为（$x_0 = [0, 0.07\pi, 0.07\pi, 0, 0, 0]^T$）}
+\end{minipage}
+\end{figure}
+
+\begin{enumerate}
+\item 初始角度 $\theta_1 = \theta_2 = 0.05\pi$ 时，系统能够在8秒内收敛至平衡点；
+\item 初始角度增大至 $\theta_1 = \theta_2 = 0.07\pi$ 时，系统开始发散；
+\item 控制器的线性工作范围约为 $|\theta_i| < 0.06\pi$。
+\end{enumerate}
+
+\subsubsection{性能评估}
+
+LQR控制器表现出以下特点：
+\begin{itemize}
+\item 快速性：系统能在8~10秒内达到稳定；
+\item 超调量：角度响应超调量小于5\%；
+\item 鲁棒性：对参数摄动具有一定的鲁棒性。
+\end{itemize}
+
+\subsection{极点配置与LQR控制器性能比较}
+
+为了系统性地评估不同控制策略的性能，本节将LQR控制器与前面设计的极点配置控制器进行详细比较。
+
+\begin{table}[htbp]
+\centering
+\caption{极点配置与LQR控制器比较}
+\begin{tabular}{lcc}
+\toprule
+性能指标 & 极点配置 & LQR控制器 \\
+\midrule
+设计方法 & 直接指定极点 & 优化性能指标 \\
+稳定域大小 & 较小($|\theta| < 0.02\pi$) & 较大($|\theta| < 0.06\pi$) \\
+参数调节 & 较困难 & 相对简单 \\
+鲁棒性 & 一般 & 较好 \\
+响应特性 & 由极点直接决定 & 由权重矩阵间接影响 \\
+理论基础 & 极点配置理论 & 最优控制理论 \\
+计算复杂度 & 中等 & 低 \\
+\bottomrule
+\end{tabular}
+\label{tab:pole_lqr_comparison}
+\end{table}
+
+\subsubsection{比较分析}
+
+通过仿真实验和理论分析，可以得出以下结论：
+
+\begin{enumerate}
+\item \textbf{稳定性能}：LQR控制器的稳定域明显大于极点配置控制器，能够处理更大的初始偏差。
+
+\item \textbf{设计灵活性}：极点配置方法设计直观，但参数调节困难；LQR方法通过调节权重矩阵Q和R，能够方便地平衡控制性能和能耗。
+
+\item \textbf{鲁棒性}：LQR控制器具有内在的鲁棒性，而极点配置控制器对参数变化较为敏感。
+
+\item \textbf{工程实用性}：LQR方法在工程应用中更为常见，具有成熟的设计理论和实现方法。
+\end{enumerate}
+
+基于上述分析，LQR控制器在二阶倒立摆控制中表现出更优的综合性能，为后续复杂控制策略的设计奠定了基础。
+
+\section{状态观测器设计}
+
+\subsection{Luenberger观测器理论}
+
+在实际控制系统中，并非所有状态变量都可以直接测量。Luenberger观测器能够基于系统的输入输出信息估计不可测的状态变量。
+
+全阶观测器的数学模型为：
+\begin{equation}
+\dot{\hat{x}} = A\hat{x} + Bu + L(y - C\hat{x})
+\end{equation}
+
+其中 $\hat{x}$ 为状态估计值，$L$ 为观测器增益矩阵。
+
+\subsection{观测器极点配置}
+
+状态估计误差的动态方程为：
+\begin{equation}
+\dot{e} = (A - LC)e
+\end{equation}
+
+为保证估计误差快速收敛，选择观测器极点为：
+\begin{equation}
+\lambda_{\text{obs}} = [-15, -16, -17, -18, -19, -20]
+\end{equation}
+
+通过极点配置方法计算观测器增益矩阵：
+\begin{equation}
+L = \begin{bmatrix}
+39.0000 & 0.0000 & 0.0000 \\
+0.0000 & 33.0000 & 0.0000 \\
+0.0000 & 0.0000 & 33.0000 \\
+380.0000 & 6.5333 & 0.0000 \\
+0.0000 & 304.6667 & -19.6000 \\
+0.0000 & -32.6667 & 328.8000
+\end{bmatrix}
+\end{equation}
+
+\subsection{分离原理验证}
+
+根据分离原理，控制器和观测器可以独立设计。检验带宽分离：
+\begin{itemize}
+\item 观测器带宽：20.00 rad/s
+\item 控制器带宽：8.64 rad/s
+\item 分离比：2.32（合理范围）
+\end{itemize}
+
+\subsection{基于观测器的控制系统}
+
+组合LQR控制器和状态观测器，形成基于观测器的状态反馈控制系统：
+\begin{equation}
+u = -K\hat{x}
+\end{equation}
+
+增广系统的状态空间模型为：
+\begin{equation}
+\begin{bmatrix} \dot{x} \\ \dot{\hat{x}} \end{bmatrix} = \begin{bmatrix} A-BK & BK \\ 0 & A-LC \end{bmatrix} \begin{bmatrix} x \\ \hat{x} \end{bmatrix} + \begin{bmatrix} B \\ B \end{bmatrix} r
+\end{equation}
+
+验证可得增广系统稳定。
+
+\subsection{仿真验证}
+
+在Simulink环境中验证基于观测器的控制系统性能：
+在给定初始状态 $x_0 = [0, 0.01\pi, 0.01\pi, 0, 0, 0]^T$ 的条件下，使用之前搭建的LQR控制器，仿真结果如下：
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/observer_001_001.png}
+\caption{基于观测器的控制系统仿真结果}
+\end{figure}
+通过观测观测器的输出
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/observer_output_1.png}
+\caption{观测器的输出}
+\end{figure}
+我们比较观测器输出 $\dot{x}$ 与真实状态的差异：
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/observer_diff.png}
+\caption{观测器输出$\dot{x}$与真实状态的差异}
+\end{figure}
+
+从上述仿真结果可以看出：
+
+\begin{enumerate}
+\item 初始状态偏差条件下，观测器能够在2-3秒内准确估计系统状态；
+\item 状态估计误差在稳态时保持在较小范围内，验证了观测器的有效性。
+\end{enumerate}
+
+\section{位置伺服控制}
+
+\subsection{伺服控制问题描述}
+
+位置伺服控制的目标是使小车跟踪给定的位置参考信号，同时保持两根杆的倒立状态。这是一个典型的跟踪控制问题。
+
+\subsection{参考跟踪控制器设计}
+
+修改LQR控制器以实现位置跟踪：
+\begin{equation}
+u = -K(x - x_{\text{ref}})
+\end{equation}
+
+其中参考状态向量为：
+\begin{equation}
+x_{\text{ref}} = [x_{\text{des}}, 0, 0, 0, 0, 0]^T
+\end{equation}
+
+只有位置分量为期望值，其余状态分量均为零。
+
+\subsection{控制器参数调整}
+
+为优化跟踪性能，调整LQR权重矩阵：
+\begin{align}
+Q &= \text{diag}([10, 100, 100, 0, 0, 0]) \\
+R &= 1
+\end{align}
+
+降低位置权重以减少超调，得到新的反馈增益矩阵：
+\begin{equation}
+K = [3.1623, -50.2275, -585.2461, 8.0646, -54.4182, -90.5362]
+\end{equation}
+
+\subsection{仿真结果}
+
+设置不同曲线的目标位置，初始状态为 $x_0 = [0, 0.05\pi, 0.05\pi, 0, 0, 0]^T$：
+\begin{figure}[H]
+\centering
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/follow_step.png}
+\caption{阶跃目标位置控制仿真结果}
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/follow_sin.png}
+\caption{正弦函数目标位置控制仿真结果}
+\end{minipage}
+\end{figure}
+仿真结果表明：
+
+\begin{enumerate}
+\item 位置跟踪精度：稳态误差小于0.02m；
+\item 调节时间：约8秒达到95\%目标位置；
+\item 滞后时间：约3秒；
+\item 角度稳定性：两杆角度偏差控制在0.02弧度以内。
+\end{enumerate}
+
+\section{非线性模型预测控制}
+
+\subsection{MPC基本原理}
+
+模型预测控制（Model Predictive Control, MPC）是一种基于模型的先进控制策略，其核心思想是在每个采样时刻，基于系统的预测模型，在一定的预测时域内优化未来的控制序列。
+
+MPC的优化问题可表述为：
+\begin{equation}
+\min_{u_k, \ldots, u_{k+N_c-1}} \sum_{i=0}^{N_p-1} \|y_{k+i|k} - r_{k+i}\|_Q^2 + \sum_{i=0}^{N_c-1} \|\Delta u_{k+i}\|_R^2
+\end{equation}
+
+约束条件：
+\begin{align}
+u_{\min} &\leq u_{k+i} \leq u_{\max} \\
+\Delta u_{\min} &\leq \Delta u_{k+i} \leq \Delta u_{\max}
+\end{align}
+
+其中 $N_p$ 为预测时域，$N_c$ 为控制时域。
+
+\subsection{非线性MPC设计}
+
+对于二阶倒立摆这样的强非线性系统，采用非线性MPC（NMPC）能够更好地处理系统的非线性特性。
+
+\subsubsection{预测模型}
+
+使用建立的非线性动力学模型作为NMPC的预测模型：
+\begin{equation}
+\dot{x} = f(x, u) = \begin{bmatrix} \dot{q} \\ M(q)^{-1}[Bu - C(q,\dot{q})\dot{q} - G(q)] \end{bmatrix}
+\end{equation}
+
+\subsubsection{控制器参数}
+
+基于MATLAB的Nonlinear MPC工具箱，设计NMPC控制器：
+\begin{itemize}
+\item 采样时间：$T_s = 0.1$s
+\item 预测时域：$N_p = 20$
+\item 控制时域：$N_c = 5$
+\item 控制约束：$|u| \leq 500$N
+\item 输出权重：$Q = \text{diag}([30, 500, 500])$
+\item 控制变化权重：$R = 0.01$
+\end{itemize}
+
+\subsection{仿真结果分析}
+
+\subsubsection{稳定控制性能}
+
+在初始偏差 $\theta_1 = \theta_2 = 0.05\pi$ 条件下,仿真结果如图所示：
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/mpc_result1.png}
+\caption{NMPC控制器仿真结果}
+\end{figure}
+
+从仿真结果我们可以看出：
+
+\begin{enumerate}
+\item NMPC能够有效控制系统到平衡点；
+\item 相比LQR控制器，NMPC在大偏差情况下表现更好；
+\item 控制输入在约束范围内，避免了执行器饱和。
+\end{enumerate}
+
+\subsubsection{参数敏感性}
+
+NMPC控制器对参数选择非常敏感：
+\begin{itemize}
+\item 预测时域过长会增加计算负担，过短会降低控制性能；
+\item 输出权重需要平衡跟踪精度和控制量大小；
+\item 控制约束的设置直接影响系统的可控域。
+\end{itemize}
+
+\section{强化学习控制探索}
+
+\subsection{强化学习基础}
+
+强化学习（Reinforcement Learning, RL）是一种通过与环境交互学习最优策略的机器学习方法。在控制问题中，智能体（控制器）通过观察系统状态，执行控制动作，获得奖励信号，逐步学习最优控制策略。与传统控制方法不同，强化学习无需精确的数学模型，能够在复杂非线性系统中学习出有效的控制策略。
+
+\subsection{PPO算法应用}
+
+采用近端策略优化（Proximal Policy Optimization, PPO）算法训练倒立摆控制器。PPO是一种策略梯度方法，通过限制策略更新的幅度来提高训练稳定性，具有较好的样本效率和收敛性能。
+
+\subsubsection{PPO算法原理}
+
+PPO算法是Actor-Critic架构的策略梯度方法，其核心思想是在保证策略改进的同时，限制新旧策略之间的差异，避免因策略更新步长过大导致的性能崩塌。
+
+\paragraph{目标函数}
+
+PPO采用裁剪目标函数来限制策略更新：
+
+\begin{equation}
+L^{CLIP}(\theta) = \mathbb{E}_t \left[ \min \left( r_t(\theta) \hat{A}_t, \text{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon) \hat{A}_t \right) \right]
+\end{equation}
+
+其中：
+\begin{itemize}
+\item $r_t(\theta) = \frac{\pi_\theta(a_t|s_t)}{\pi_{\theta_{old}}(a_t|s_t)}$为新旧策略的重要性采样比率
+\item $\hat{A}_t$为优势函数估计值
+\item $\epsilon$为裁剪参数（通常设为0.2）
+\item $\text{clip}(x, a, b)$将$x$裁剪到$[a, b]$区间内
+\end{itemize}
+
+\paragraph{优势函数估计}
+
+采用广义优势估计（Generalized Advantage Estimation, GAE）计算优势函数：
+
+\begin{equation}
+\hat{A}_t^{GAE(\gamma,\lambda)} = \sum_{l=0}^{\infty} (\gamma\lambda)^l \delta_{t+l}
+\end{equation}
+
+其中$\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t)$为时序差分误差。
+
+\paragraph{价值函数损失}
+
+价值网络通过最小化均方误差损失进行训练：
+
+\begin{equation}
+L^{VF}(\phi) = \mathbb{E}_t \left[ \left( V_\phi(s_t) - V_t^{target} \right)^2 \right]
+\end{equation}
+
+其中$V_t^{target} = \hat{A}_t + V(s_t)$为目标价值。
+
+\paragraph{总体损失函数}
+
+PPO的总体损失函数结合了策略损失、价值损失和熵正则化项：
+
+\begin{equation}
+L^{TOTAL}(\theta, \phi) = L^{CLIP}(\theta) - c_1 L^{VF}(\phi) + c_2 S[\pi_\theta](s_t)
+\end{equation}
+
+其中$S[\pi_\theta]$为策略熵，$c_1$和$c_2$为权重系数。
+
+\subsubsection{环境设置与自定义奖励函数}
+
+本研究基于Gymnasium的CartPole-v1环境进行训练，该环境具有以下特征：
+
+\begin{itemize}
+\item 状态空间：$s = [x, \dot{x}, \theta, \dot{\theta}] \in \mathbb{R}^4$，包括小车位置、小车速度、摆杆角度和摆杆角速度
+\item 动作空间：$a \in \{0, 1\}$（离散动作，左推或右推固定力）
+\item 原始奖励：每个时间步获得+1奖励，直到摆杆倾倒或小车越界
+\end{itemize}
+
+为了改善控制性能，设计了自定义奖励包装器\texttt{XPosPenaltyWrapper}：
+
+\begin{equation}
+r_{\text{modified}} = r_{\text{original}} - \lambda |x|
+\end{equation}
+
+其中$\lambda = 1.0$为位置惩罚系数，该设计鼓励小车保持在轨道中心附近，提高控制精度。
+
+\subsubsection{网络架构设计}
+
+采用自定义特征提取网络和策略价值网络分离的架构：
+
+\paragraph{特征提取网络}
+\begin{itemize}
+\item 输入层：4维状态向量
+\item 隐藏层1：64个神经元，ReLU激活
+\item 隐藏层2：64个神经元，ReLU激活  
+\item 输出层：64维特征向量，ReLU激活
+\end{itemize}
+
+\paragraph{策略价值网络}
+\begin{itemize}
+\item 策略网络：64-64-2（输出动作概率分布）
+\item 价值网络：64-64-1（输出状态价值函数）
+\item 激活函数：Tanh（提高连续控制任务稳定性）
+\item 参数初始化：正交初始化增强训练稳定性
+\end{itemize}
+
+\subsubsection{训练参数配置}
+
+PPO算法采用以下关键超参数设置：
+
+\begin{table}[htbp]
+\centering
+\caption{PPO训练超参数设置}
+\begin{tabular}{ll@{\hspace{2cm}}ll}
+\toprule
+参数 & 数值 & 参数 & 数值 \\\\
+\midrule
+学习率 & $3 \times 10^{-4}$ & 批次大小 & 64 \\\\
+轨迹长度 & 2048 步 & 训练轮数 & 10 epochs \\\\
+折扣因子 & $\gamma = 0.99$ & GAE参数 & $\lambda = 0.95$ \\\\
+裁剪范围 & $\epsilon = 0.2$ & 梯度裁剪 & 0.5 \\\\
+目标KL散度 & 0.03 & 总训练步数 & 80,000 \\\\
+并行环境数 & 4 & & \\\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{训练与评估结果}
+
+\subsubsection{训练过程}
+
+采用4个并行环境同时收集训练数据，提高样本效率。训练过程中通过TensorBoard记录学习曲线，监控策略损失、价值损失和奖励变化。
+
+\paragraph{训练过程关键指标分析}
+
+强化学习训练过程中需要监控多个关键指标来评估学习进展和算法性能：
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/rollout_value.png}
+\caption{PPO训练过程中的奖励变化曲线}
+\end{figure}
+
+\textbf{奖励相关指标：}
+\begin{itemize}
+\item \textbf{rollout/ep\_rew\_mean}：每个训练回合的平均奖励，反映智能体的整体性能表现。该值随训练进行应逐步提升并趋于稳定。
+\item \textbf{rollout/ep\_len\_mean}：每个回合的平均长度，在CartPole任务中代表智能体能维持平衡的时间步数。理想情况下应接近环境的最大步数限制。
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/train_process3.png}
+\caption{PPO训练过程中的损失函数变化}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/train_process2.png}
+\caption{PPO训练过程中的损失函数变化}
+\end{figure}
+
+\textbf{损失函数指标：}
+\begin{itemize}
+\item \textbf{train/policy\_loss}：策略网络的损失值，反映策略梯度优化的效果。正常情况下应在训练初期快速下降后趋于稳定。
+\item \textbf{train/value\_loss}：价值网络的损失值，衡量价值函数逼近的精度。较低的价值损失有助于提供更准确的优势估计。
+\item \textbf{train/entropy\_loss}：策略熵损失，鼓励智能体保持适度的探索能力。过低可能导致策略过早收敛到次优解。
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/train_process1.png}
+\caption{PPO训练过程中的算法特定指标}
+\end{figure}
+
+\textbf{PPO特定指标：}
+\begin{itemize}
+\item \textbf{train/approx\_kl}：新旧策略之间的近似KL散度，衡量策略更新的幅度。PPO通过目标KL散度（0.03）来控制更新步长，防止策略更新过大。
+\item \textbf{train/clip\_fraction}：被裁剪的样本比例，反映裁剪机制的激活程度。适中的裁剪比例（10\%-50\%）表明算法正有效限制策略更新。
+\item \textbf{train/explained\_variance}：价值函数对回报的解释方差，衡量价值网络的预测能力。接近1.0表示价值函数能很好地预测未来回报。
+\end{itemize}
+
+\textbf{学习率与梯度指标：}
+\begin{itemize}
+\item \textbf{train/learning\_rate}：当前学习率，可采用学习率衰减策略来提高训练稳定性。
+\item \textbf{train/n\_updates}：累计更新次数，用于追踪训练进度。
+\end{itemize}
+
+\paragraph{训练阶段分析}
+
+典型的PPO训练过程可分为三个阶段：
+
+\begin{enumerate}
+\item \textbf{初期探索阶段}：智能体随机探索环境，奖励波动较大，策略损失和价值损失都较高，KL散度可能较大。
+
+\item \textbf{快速学习阶段}：智能体开始学习有效策略，奖励快速提升，损失函数下降，KL散度逐渐稳定在目标范围内。
+
+\item \textbf{收敛稳定阶段}：策略趋于最优，奖励达到平台期，各项损失保持在较低水平，训练过程稳定。
+\end{enumerate}
+
+\subsubsection{性能评估}
+
+在环境中测试训练好的模型，倒立摆成功保持竖立：
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/RL_result.png}
+\caption{RL训练一阶倒立摆结果}
+\end{figure}
+
+训练完成后的模型评估结果显示：
+\begin{itemize}
+\item 平均奖励：在10个测试回合中达到接近理论最大值500
+\item 稳定性：能够在初始角度偏差$\theta_0 = 0.1$弧度条件下稳定控制
+\item 鲁棒性：对不同初始条件表现出良好的适应性
+\end{itemize}
+
+\subsubsection{PPO算法优势与训练技巧}
+
+\paragraph{PPO相比其他策略梯度方法的优势}
+
+\begin{itemize}
+\item \textbf{训练稳定性}：通过裁剪机制避免了策略更新过大导致的性能崩塌，相比TRPO更简单高效。
+\item \textbf{样本效率}：可以在同一批数据上进行多轮更新（10个epochs），充分利用收集的经验。
+\item \textbf{实现简单}：相比TRPO不需要计算复杂的二阶导数，更容易实现和调试。
+\item \textbf{超参数鲁棒性}：对超参数选择相对不敏感，默认参数在多数任务中表现良好。
+\end{itemize}
+
+\paragraph{关键训练技巧}
+
+本研究中采用的重要训练技巧包括：
+
+\begin{itemize}
+\item \textbf{并行环境}：使用4个并行环境加速数据收集，减少环境交互的开销。
+\item \textbf{正交初始化}：对网络参数进行正交初始化，提高训练初期的稳定性。
+\item \textbf{梯度裁剪}：限制梯度范数在0.5以内，防止梯度爆炸问题。
+\item \textbf{学习率调度}：采用初始学习率$3 \times 10^{-4}$，使用adam进行学习率衰减，在CartPole任务中表现稳定。
+\item \textbf{奖励工程}：通过自定义奖励包装器引导期望的控制行为。
+\end{itemize}
+
+\subsection{强化学习方法特点分析}
+
+通过实际训练和测试，强化学习控制方法展现出以下特点：
+
+\paragraph{优势}
+\begin{itemize}
+\item \textbf{模型无关}：无需精确的系统动力学模型，适用于复杂非线性系统
+\item \textbf{自适应学习}：能够通过与环境交互自动优化控制策略
+\item \textbf{奖励函数灵活}：可通过设计奖励函数引导期望的控制行为
+\item \textbf{处理约束}：自然地处理状态和动作约束
+\end{itemize}
+
+\paragraph{局限性}
+\begin{itemize}
+\item \textbf{训练时间}：针对一阶倒立摆需要的样本和时间较小，但是对于复杂一点的模型就需要大量的训练样本和计算时间
+\item \textbf{样本效率}：相比基于模型的方法，样本利用率较低
+\item \textbf{稳定性保证}：缺乏理论稳定性分析，难以提供收敛保证
+\item \textbf{可解释性}：学习到的策略缺乏物理意义和可解释性
+\item \textbf{奖励设计}：控制性能高度依赖于奖励函数的精心设计
+\end{itemize}
+
+\section{结论与展望}
+
+\subsection{主要研究成果}
+
+本研究对二阶倒立摆系统进行了全面深入的建模分析和控制设计研究，取得了以下主要成果：
+
+\begin{enumerate}
+\item \textbf{精确建模}：基于Euler-Lagrange方程建立了完整的非线性动力学模型，通过多种仿真方法验证了模型的正确性。
+
+\item \textbf{系统分析}：深入分析了系统的平衡点特性，完成了线性化建模，验证了系统的完全能控性和能观性。
+
+\item \textbf{多样化控制策略}：设计实现了LQR控制、观测器设计、位置伺服控制、非线性MPC控制和强化学习控制等多种控制方法。
+
+\item \textbf{性能比较}：通过仿真实验比较了各种控制方法的优缺点和适用范围，为实际应用提供了参考。
+\end{enumerate}
+
+\subsection{各控制方法性能总结}
+
+\begin{table}[htbp]
+\centering
+\caption{各控制方法性能比较}
+\begin{tabular}{lccccc}
+\toprule
+控制方法 & 稳定域 & 计算复杂度 & 鲁棒性 & 约束处理 & 实时性 \\
+\midrule
+LQR控制 & 中等 & 低 & 较好 & 差 & 优秀 \\
+观测器+LQR & 中等 & 中等 & 较好 & 差 & 良好 \\
+位置伺服 & 中等 & 低 & 较好 & 差 & 优秀 \\
+非线性MPC & 较大 & 高 & 良好 & 优秀 & 一般 \\
+强化学习 & 依赖训练 & 中等 & 未知 & 一般 & 良好 \\
+\bottomrule
+\end{tabular}
+\label{tab:comparison}
+\end{table}
+
+\subsection{主要贡献与创新}
+
+\begin{enumerate}
+\item 系统性地比较了不同控制策略在二阶倒立摆控制中的性能表现；
+\item 详细分析了系统参数对控制性能的影响规律；
+\item 验证了分离原理在复杂非线性系统中的有效性；
+\item 探索了强化学习在欠驱动系统控制中的应用潜力。
+\end{enumerate}
+
+\subsection{研究局限性}
+
+\begin{enumerate}
+\item 研究主要基于仿真分析，缺乏实际硬件验证；
+\item 未考虑模型不确定性和外界干扰的影响；
+\item 强化学习方法的理论分析有待深入；
+\item 计算效率优化还有改进空间。
+\end{enumerate}
+
+\subsection{未来工作展望}
+
+\begin{enumerate}
+\item \textbf{实验验证}：搭建实际的二阶倒立摆实验平台，验证控制算法的实际效果。
+
+\item \textbf{鲁棒控制}：研究基于$H_\infty$控制、滑模控制等方法的鲁棒控制器设计。
+
+\item \textbf{自适应控制}：针对参数不确定性，设计自适应控制器。
+
+\item \textbf{智能优化}：结合遗传算法、粒子群优化等智能优化方法改进控制器参数。
+
+\item \textbf{强化学习}：探索强化学习、深度神经网络在复杂控制问题中的应用。
+
+\item \textbf{故障诊断}：研究基于状态观测器的故障检测与容错控制方法。
+\end{enumerate}
+
+通过本研究的深入开展，不仅验证了多种现代控制理论在复杂非线性系统中的有效性，也为类似的欠驱动控制系统设计提供了系统性的解决方案和理论参考。这些研究成果对于推动控制理论的发展和工程应用具有重要意义。
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 参考文献
+\clearpage
+\nocite{*}
+\bibliographystyle{gbt7714-numerical}  % 引用格式
+\bibliography{ref.bib}  % bib源
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 附录
+
+\begin{appendices}
+\section{动能计算完整推导}
+
+\subsection{小车动能}
+小车质心位置：$(x, 0)$
+小车速度：$(\dot{x}, 0)$
+小车动能：
+\begin{equation}
+T_0 = \frac{1}{2}M\dot{x}^2
+\end{equation}
+
+\subsection{第一杆末端质量动能}
+第一杆末端质量在直角坐标系中的位置：
+\begin{align}
+x_1 &= x - l_1\sin\theta_1 \\
+y_1 &= l_1\cos\theta_1
+\end{align}
+
+对时间求导得速度：
+\begin{align}
+\dot{x}_1 &= \dot{x} - l_1\cos\theta_1 \cdot \dot{\theta}_1 \\
+\dot{y}_1 &= -l_1\sin\theta_1 \cdot \dot{\theta}_1
+\end{align}
+
+第一杆末端质量的动能：
+\begin{align}
+T_1 &= \frac{1}{2}m_1(\dot{x}_1^2 + \dot{y}_1^2) \\
+&= \frac{1}{2}m_1[(\dot{x} - l_1\cos\theta_1\dot{\theta}_1)^2 + (-l_1\sin\theta_1\dot{\theta}_1)^2] \\
+&= \frac{1}{2}m_1[\dot{x}^2 - 2\dot{x}l_1\cos\theta_1\dot{\theta}_1 + l_1^2\cos^2\theta_1\dot{\theta}_1^2 + l_1^2\sin^2\theta_1\dot{\theta}_1^2] \\
+&= \frac{1}{2}m_1[\dot{x}^2 - 2\dot{x}l_1\cos\theta_1\dot{\theta}_1 + l_1^2\dot{\theta}_1^2]
+\end{align}
+
+\subsection{第二杆末端质量动能}
+第二杆末端质量在直角坐标系中的位置：
+\begin{align}
+x_2 &= x - l_1\sin\theta_1 - l_2\sin(\theta_1+\theta_2) \\
+y_2 &= l_1\cos\theta_1 + l_2\cos(\theta_1+\theta_2)
+\end{align}
+
+对时间求导得速度：
+\begin{align}
+\dot{x}_2 &= \dot{x} - l_1\cos\theta_1\dot{\theta}_1 - l_2\cos(\theta_1+\theta_2)(\dot{\theta}_1+\dot{\theta}_2) \\
+\dot{y}_2 &= -l_1\sin\theta_1\dot{\theta}_1 - l_2\sin(\theta_1+\theta_2)(\dot{\theta}_1+\dot{\theta}_2)
+\end{align}
+
+第二杆末端质量的动能：
+\begin{align}
+T_2 &= \frac{1}{2}m_2(\dot{x}_2^2 + \dot{y}_2^2)
+\end{align}
+
+展开$\dot{x}_2^2$：
+\begin{align}
+\dot{x}_2^2 &= [\dot{x} - l_1\cos\theta_1\dot{\theta}_1 - l_2\cos(\theta_1+\theta_2)(\dot{\theta}_1+\dot{\theta}_2)]^2 \\
+&= \dot{x}^2 + l_1^2\cos^2\theta_1\dot{\theta}_1^2 + l_2^2\cos^2(\theta_1+\theta_2)(\dot{\theta}_1+\dot{\theta}_2)^2 \\
+&\quad - 2\dot{x}l_1\cos\theta_1\dot{\theta}_1 - 2\dot{x}l_2\cos(\theta_1+\theta_2)(\dot{\theta}_1+\dot{\theta}_2) \\
+&\quad + 2l_1l_2\cos\theta_1\cos(\theta_1+\theta_2)\dot{\theta}_1(\dot{\theta}_1+\dot{\theta}_2)
+\end{align}
+
+展开$\dot{y}_2^2$：
+\begin{align}
+\dot{y}_2^2 &= [-l_1\sin\theta_1\dot{\theta}_1 - l_2\sin(\theta_1+\theta_2)(\dot{\theta}_1+\dot{\theta}_2)]^2 \\
+&= l_1^2\sin^2\theta_1\dot{\theta}_1^2 + l_2^2\sin^2(\theta_1+\theta_2)(\dot{\theta}_1+\dot{\theta}_2)^2 \\
+&\quad + 2l_1l_2\sin\theta_1\sin(\theta_1+\theta_2)\dot{\theta}_1(\dot{\theta}_1+\dot{\theta}_2)
+\end{align}
+
+利用三角恒等式$\cos\theta_1\cos(\theta_1+\theta_2) + \sin\theta_1\sin(\theta_1+\theta_2) = \cos\theta_2$，
+最终得到：
+\begin{align}
+T_2 &= \frac{1}{2}m_2[\dot{x}^2 + (l_1^2 + l_2^2 + 2l_1l_2\cos\theta_2)\dot{\theta}_1^2 + l_2^2\dot{\theta}_2^2 \\
+&\quad - 2\dot{x}(l_1\cos\theta_1 + l_2\cos(\theta_1+\theta_2))\dot{\theta}_1 \\
+&\quad - 2\dot{x}l_2\cos(\theta_1+\theta_2)\dot{\theta}_2 \\
+&\quad + 2l_2(l_1\cos\theta_2 + l_2)\dot{\theta}_1\dot{\theta}_2]
+\end{align}
+
+\subsection{广义坐标$x$的方程推导}
+
+对于广义坐标$x$，有：
+\begin{align}
+\frac{\partial L}{\partial\dot{x}} &= (M+m_1+m_2)\dot{x} - (m_1+m_2)l_1\cos\theta_1\dot{\theta}_1 \nonumber \\
+&\quad - m_2l_2\cos(\theta_1+\theta_2)(\dot{\theta}_1+\dot{\theta}_2)
+\end{align}
+
+时间导数为：
+\begin{align}
+\frac{d}{dt}\frac{\partial L}{\partial\dot{x}} &= (M+m_1+m_2)\ddot{x} - (m_1+m_2)l_1[\cos\theta_1\ddot{\theta}_1 - \sin\theta_1\dot{\theta}_1^2] \nonumber \\
+&\quad - m_2l_2[\cos(\theta_1+\theta_2)(\ddot{\theta}_1+\ddot{\theta}_2) \nonumber \\
+&\quad - \sin(\theta_1+\theta_2)(\dot{\theta}_1+\dot{\theta}_2)^2]
+\end{align}
+
+由于$\frac{\partial L}{\partial x} = 0$，根据Euler-Lagrange方程得到第一个运动方程。
+
+\subsection{完整Euler-Lagrange方程推导}
+
+对于广义坐标$\theta_1$，有：
+\begin{align}
+\frac{d}{dt}\left(\frac{\partial L}{\partial \dot{\theta}_1}\right) - \frac{\partial L}{\partial \theta_1} &= 0
+\end{align}
+
+其中：
+\begin{align}
+\frac{\partial L}{\partial \dot{\theta}_1} &= \frac{\partial T}{\partial \dot{\theta}_1} \\
+&= (m_1+m_2)l_1(\dot{x}\cos\theta_1 - l_1\dot{\theta}_1) \nonumber \\
+&\quad + m_2l_2[(\dot{x} - l_1\dot{\theta}_1\sin\theta_1)\cos(\theta_1+\theta_2) \nonumber \\
+&\quad - l_2(\dot{\theta}_1+\dot{\theta}_2)\cos\theta_2]
+\end{align}
+
+对时间求导：
+\begin{align}
+\frac{d}{dt}\left(\frac{\partial L}{\partial \dot{\theta}_1}\right) &= (m_1+m_2)l_1[\ddot{x}\cos\theta_1 - \dot{x}\dot{\theta}_1\sin\theta_1 - l_1\ddot{\theta}_1] \nonumber \\
+&\quad + m_2l_2[\ddot{x}\cos(\theta_1+\theta_2) - \dot{x}(\dot{\theta}_1+\dot{\theta}_2)\sin(\theta_1+\theta_2) \nonumber \\
+&\quad - l_1\ddot{\theta}_1\sin\theta_1\cos(\theta_1+\theta_2) \nonumber \\
+&\quad - l_1\dot{\theta}_1^2\cos\theta_1\cos(\theta_1+\theta_2) \nonumber \\
+&\quad - l_1\dot{\theta}_1(\dot{\theta}_1+\dot{\theta}_2)\sin\theta_1\sin(\theta_1+\theta_2) \nonumber \\
+&\quad - l_2(\ddot{\theta}_1+\ddot{\theta}_2)\cos\theta_2 \nonumber \\
+&\quad + l_2(\dot{\theta}_1+\dot{\theta}_2)\dot{\theta}_2\sin\theta_2]
+\end{align}
+
+势能项的偏导数：
+\begin{align}
+\frac{\partial L}{\partial \theta_1} &= -\frac{\partial V}{\partial \theta_1} = (m_1+m_2)gl_1\sin\theta_1 + m_2gl_2\sin(\theta_1+\theta_2)
+\end{align}
+
+同理，对于$\theta_2$：
+\begin{align}
+\frac{\partial L}{\partial \dot{\theta}_2} &= m_2l_2[(\dot{x} - l_1\dot{\theta}_1\sin\theta_1)\cos(\theta_1+\theta_2) \nonumber \\
+&\quad - l_2(\dot{\theta}_1+\dot{\theta}_2)\cos\theta_2]
+\end{align}
+
+\begin{align}
+\frac{\partial L}{\partial \theta_2} &= m_2gl_2\sin(\theta_1+\theta_2) + m_2l_1l_2\dot{\theta}_1(\dot{\theta}_1+\dot{\theta}_2)\sin\theta_2
+\end{align}
+
+\subsection{Coriolis和离心力矩阵推导}
+
+Coriolis和离心力矩阵$C(q,\dot{q})$的元素通过以下关系获得：
+\begin{equation}
+C_{ij} = \sum_{k=1}^{3} \Gamma_{ijk}\dot{q}_k
+\end{equation}
+
+其中Christoffel符号为：
+\begin{equation}
+\Gamma_{ijk} = \frac{1}{2}\left(\frac{\partial M_{ij}}{\partial q_k} + \frac{\partial M_{ik}}{\partial q_j} - \frac{\partial M_{jk}}{\partial q_i}\right)
+\end{equation}
+
+计算关键的Christoffel符号：
+
+对于$\Gamma_{221}$（影响$C_{22}$）：
+\begin{align}
+\Gamma_{221} &= \frac{1}{2}\left(\frac{\partial M_{22}}{\partial \theta_1} + \frac{\partial M_{21}}{\partial \theta_2} - \frac{\partial M_{12}}{\partial \theta_2}\right) \\
+&= \frac{1}{2}\left(0 + m_2l_1l_2\sin\theta_2 - m_2l_1l_2\sin\theta_2\right) = 0
+\end{align}
+
+对于$\Gamma_{222}$（影响$C_{22}$）：
+\begin{align}
+\Gamma_{222} &= \frac{1}{2}\left(\frac{\partial M_{22}}{\partial \theta_2} + \frac{\partial M_{22}}{\partial \theta_2} - \frac{\partial M_{22}}{\partial \theta_2}\right) \\
+&= \frac{1}{2}\frac{\partial M_{22}}{\partial \theta_2} = -m_2l_1l_2\sin\theta_2
+\end{align}
+
+因此Coriolis矩阵的主要非零元素为：
+\begin{align}
+C_{12} &= -m_2l_2\sin(\theta_1+\theta_2)(\dot{\theta}_1+\dot{\theta}_2) \\
+C_{13} &= -m_2l_2\sin(\theta_1+\theta_2)(\dot{\theta}_1+\dot{\theta}_2) \\
+C_{22} &= -m_2l_1l_2\sin\theta_2\dot{\theta}_2 \\
+C_{23} &= -m_2l_1l_2\sin\theta_2(\dot{\theta}_1+\dot{\theta}_2) \\
+C_{32} &= m_2l_1l_2\sin\theta_2\dot{\theta}_1
+\end{align}
+
+\section{仿真环境搭建}
+搭建整体simulink仿真环境，包含以下模块：
+\begin{itemize}
+\item 二阶倒立摆动力学模型
+\item 控制器模块（LQR、MPC等）
+\item 仿真参数设置（初始状态、时间步长等）
+\item 可视化模块（绘制状态变化曲线、控制输入等）
+\end{itemize}
+整体仿真环境如下图所示：
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/simulink_full_sys.png}
+\caption{二阶倒立摆Simulink仿真环境}
+\label{fig:simulink_env}
+\end{figure}
+
+
+\section{线性化模型推导}
+
+在倒立平衡点$\theta_1 = \theta_2 = 0$附近进行小角度线性化，假设：
+\begin{itemize}
+\item $\sin\theta_i \approx \theta_i$
+\item $\cos\theta_i \approx 1$
+\item $\theta_i\dot{\theta}_i \approx 0$（忽略高阶小量）
+\item $\dot{\theta}_i^2 \approx 0$（忽略二阶小量）
+\end{itemize}
+
+\subsection{线性化质量矩阵}
+
+将小角度近似代入质量矩阵元素：
+\begin{align}
+M_{11} &= M + m_1 + m_2 \\
+M_{12} = M_{21} &= -(m_1+m_2)l_1 - m_2l_2 \\
+M_{13} = M_{31} &= -m_2l_2 \\
+M_{22} &= (m_1+m_2)l_1^2 + m_2l_2^2 + 2m_2l_1l_2 \\
+M_{23} = M_{32} &= m_2l_2^2 + m_2l_1l_2 \\
+M_{33} &= m_2l_2^2
+\end{align}
+
+线性化后的质量矩阵变为常数矩阵：
+\begin{equation}
+M_{\text{lin}} = \begin{bmatrix}
+M + m_1 + m_2 & -(m_1+m_2)l_1 - m_2l_2 & -m_2l_2 \\
+-(m_1+m_2)l_1 - m_2l_2 & (m_1+m_2)l_1^2 + m_2l_2^2 + 2m_2l_1l_2 & m_2l_2^2 + m_2l_1l_2 \\
+-m_2l_2 & m_2l_2^2 + m_2l_1l_2 & m_2l_2^2
+\end{bmatrix}
+\end{equation}
+
+\subsection{线性化重力项}
+
+重力项在线性化后变为：
+\begin{equation}
+G_{\text{lin}}(q) = \begin{bmatrix}
+0 \\
+-(m_1+m_2)gl_1\theta_1 - m_2gl_2(\theta_1+\theta_2) \\
+-m_2gl_2(\theta_1+\theta_2)
+\end{bmatrix}
+\end{equation}
+
+可写成矩阵形式：
+\begin{equation}
+G_{\text{lin}}(q) = G_0 q = \begin{bmatrix}
+0 & 0 & 0 \\
+0 & -(m_1+m_2)gl_1 - m_2gl_2 & -m_2gl_2 \\
+0 & -m_2gl_2 & -m_2gl_2
+\end{bmatrix} \begin{bmatrix}
+x \\
+\theta_1 \\
+\theta_2
+\end{bmatrix}
+\end{equation}
+
+\subsection{状态空间模型}
+
+定义状态向量$\mathbf{x} = [x, \theta_1, \theta_2, \dot{x}, \dot{\theta}_1, \dot{\theta}_2]^T$，线性化系统可表示为：
+\begin{equation}
+\dot{\mathbf{x}} = A\mathbf{x} + Bu
+\end{equation}
+
+其中：
+\begin{equation}
+A = \begin{bmatrix}
+\mathbf{0}_{3 \times 3} & \mathbf{I}_{3 \times 3} \\
+-M_{\text{lin}}^{-1}G_0 & \mathbf{0}_{3 \times 3}
+\end{bmatrix}, \quad
+B = \begin{bmatrix}
+\mathbf{0}_{3 \times 1} \\
+M_{\text{lin}}^{-1}\mathbf{b}
+\end{bmatrix}
+\end{equation}
+
+输入分配向量为$\mathbf{b} = [1, 0, 0]^T$。
+
+\subsection{可控性和可观性分析}
+
+对于LTI系统，可控性矩阵为：
+\begin{equation}
+\mathcal{C} = [B \quad AB \quad A^2B \quad \cdots \quad A^{5}B]
+\end{equation}
+
+系统完全可控当且仅当$\text{rank}(\mathcal{C}) = 6$。
+
+可观性矩阵为：
+\begin{equation}
+\mathcal{O} = \begin{bmatrix}
+C \\
+CA \\
+CA^2 \\
+\vdots \\
+CA^5
+\end{bmatrix}
+\end{equation}
+
+其中输出矩阵$C$根据可测量的状态变量确定。
+
+
+\section{文件列表}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{LL}
+\toprule
+文件名   & 功能描述 \\
+\midrule
+\texttt{docs/} & 相关文档与参考文献\\
+\texttt{assets/} & 相关图片与视频\\
+\texttt{src/modeling.mlx} & 系统建模与仿真\\
+\texttt{src/linearization.m} & 系统线性化分析\\
+\texttt{src/pole\_fixed.mlx} & 极点配置控制器\\
+\texttt{src/observer.mlx} & 状态观测器设计\\
+\texttt{src/mpc\_nl\_sfunc.m} & 非线性MPC控制\\
+\texttt{src/train\_cartpole.py} & 一阶倒立摆RL训练\\
+\texttt{src/test\_cartpole.py} & 一阶倒立摆RL测试\\
+\texttt{src/double\_pendulum\_env.py} & 二阶倒立摆RL环境\\
+\texttt{src/train\_2ordercartpole.py} & 二阶倒立摆RL训练\\
+\texttt{src/test\_2ordercartpole.py} & 二阶倒立摆RL测试\\
+\texttt{src/sim.slx} & Simulink仿真模型\\
+\texttt{README.md} & 项目说明文档\\
+\bottomrule
+\end{tabularx}
+\label{tab:文件列表}
+\end{table}
+\end{appendices}
+
+\end{document}
+
