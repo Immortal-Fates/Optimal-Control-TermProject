@@ -7,14 +7,42 @@
 ## Contents
 
 ```
-├─assets
-│  └─README.assets
-├─docs
-│  └─report
-│      └─figures
-└─src
-│   ├─logs
-└─README.md
+.
+├── assets - media outputs and README image assets
+│   ├── cartpole_init015.mp4 - cartpole initialization demo
+│   ├── README.assets - images referenced by README
+│   ├── rl-video-episode-0.mp4 - RL episode recording
+│   └── sim.mp4 - simulation video
+├── docs - reference papers and report materials
+│   ├── report - report drafts and figures
+│   ├── 基于MPC的二阶倒立摆稳定控制_石转转.pdf - MPC-based control paper
+│   ├── 最优化与最优控制课程作业报告.pdf - course report copy
+│   └── 直线二级倒立摆非线性控制研究_胡宇.pdf - nonlinear control paper
+├── README.md - project overview and notes
+├── src - code, models, and training artifacts
+│   ├── analysis.mlx - analysis live script
+│   ├── analyze_reward.py - reward analysis utility
+│   ├── double_pendulum_env.py - double pendulum environment
+│   ├── linearilization_erected.m - linearization around upright equilibrium
+│   ├── linearilization.m - linearization script
+│   ├── modeling.mlx - modeling live script
+│   ├── MPCDesignerSession.mat - MPC Designer session file
+│   ├── mpc_nl_sfunc.m - nonlinear MPC S-function
+│   ├── observer.mlx - observer design live script
+│   ├── observer_params.mat - observer parameters
+│   ├── pole_fixed.mlx - fixed-pole analysis script
+│   ├── ppo_cartpole.zip - PPO cartpole training artifact
+│   ├── ppo_double_pendulum.zip - PPO double pendulum training artifact
+│   ├── __pycache__ - Python bytecode cache
+│   ├── Robot.m - robot dynamics model
+│   ├── sim.slx - Simulink model
+│   ├── sim.slxc - Simulink cache file
+│   ├── test_2ordercartpole.py - second-order cartpole tests
+│   ├── test_cartpole.py - cartpole tests
+│   ├── train_2ordercartpole.py - second-order cartpole training
+│   ├── train_cartpole.py - cartpole training
+│   └── wrapToPi.m - angle wrapping helper
+└── 最优化与最优控制课程作业报告.pdf - final course report
 ```
 
 ## Assignment Requirement
